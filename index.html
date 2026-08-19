@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CR Log — Component Part / Outsource</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="wrap">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 11l3 3L22 4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M21 12v6a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2h11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="brand-text">
+        <h1>CR Log</h1>
+        <p>Change Request Register — Component Part &amp; Outsource</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button id="btnExport" class="btn btn-ghost" title="ส่งออกเป็น CSV">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Export CSV
+      </button>
+      <button id="btnNew" class="btn btn-primary">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        New CR
+      </button>
+    </div>
+  </header>
+
+  <section class="stats" id="stats" aria-label="สรุปยอด CR">
+    <!-- filled by JS -->
+  </section>
+
+  <section class="controls">
+    <div class="tabs" id="groupTabs" role="tablist">
+      <button class="tab active" data-group="all" role="tab" aria-selected="true">ทั้งหมด</button>
+      <button class="tab tab-component" data-group="Component Part" role="tab" aria-selected="false">Component Part</button>
+      <button class="tab tab-outsource" data-group="Outsource" role="tab" aria-selected="false">Outsource</button>
+    </div>
+    <div class="filters">
+      <div class="search-box">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2.2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        <input type="search" id="searchInput" placeholder="ค้นหา เลขที่ CR / หัวข้อ / ผู้ร้องขอ…" aria-label="ค้นหา">
+      </div>
+      <select id="statusFilter" aria-label="กรองตามสถานะ">
+        <option value="all">สถานะทั้งหมด</option>
+        <option value="Open">Open</option>
+        <option value="In Progress">In Progress</option>
+        <option value="On Hold">On Hold</option>
+        <option value="Done">Done</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+      <select id="sortFilter" aria-label="เรียงลำดับ">
+        <option value="date-desc">ใหม่ล่าสุดก่อน</option>
+        <option value="date-asc">เก่าสุดก่อน</option>
+        <option value="due-asc">ครบกำหนดใกล้สุดก่อน</option>
+        <option value="priority">ความสำคัญ</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table class="cr-table">
+      <thead>
+        <tr>
+          <th class="col-id">เลขที่ CR</th>
+          <th class="col-group">กลุ่มงาน</th>
+          <th class="col-title">หัวข้อ</th>
+          <th class="col-req">ผู้ร้องขอ</th>
+          <th class="col-owner">ผู้รับผิดชอบ</th>
+          <th class="col-priority">ความสำคัญ</th>
+          <th class="col-due">ครบกำหนด</th>
+          <th class="col-status">สถานะ</th>
+          <th class="col-actions"></th>
+        </tr>
+      </thead>
+      <tbody id="crTableBody">
+        <!-- filled by JS -->
+      </tbody>
+    </table>
+    <div id="emptyState" class="empty-state" hidden>
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <p class="empty-title">ยังไม่มีรายการ CR</p>
+      <p class="empty-sub">กด “New CR” เพื่อเริ่มบันทึกรายการแรก</p>
+    </div>
+  </section>
+
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<!-- Confirm dialog -->
+<div id="confirmOverlay" class="overlay overlay-confirm" hidden></div>
+<div id="confirmDialog" class="confirm-dialog" hidden role="alertdialog" aria-modal="true">
+  <p id="confirmMessage" class="confirm-message"></p>
+  <div class="confirm-actions">
+    <button type="button" id="confirmCancel" class="btn btn-ghost">ยกเลิก</button>
+    <button type="button" id="confirmOk" class="btn btn-danger-solid">ลบรายการ</button>
+  </div>
+</div>
+
+<!-- Slide-over form panel -->
+<div id="overlay" class="overlay" hidden></div>
+<aside id="panel" class="panel" hidden aria-hidden="true">
+  <form id="crForm" class="panel-form">
+    <div class="panel-header">
+      <h2 id="panelTitle">New Change Request</h2>
+      <button type="button" id="btnClose" class="icon-btn" aria-label="ปิด">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <input type="hidden" id="crId">
+
+    <div class="field">
+      <label for="crNo">เลขที่ CR</label>
+      <input type="text" id="crNo" readonly>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="crGroup">กลุ่มงาน *</label>
+        <select id="crGroup" required>
+          <option value="Component Part">Component Part</option>
+          <option value="Outsource">Outsource</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="crDate">วันที่บันทึก *</label>
+        <input type="date" id="crDate" required>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="crTitle">หัวข้อ *</label>
+      <input type="text" id="crTitle" required placeholder="เช่น เปลี่ยนวัสดุฝาครอบจาก ABS เป็น PC">
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="crRequester">ผู้ร้องขอ</label>
+        <input type="text" id="crRequester" placeholder="ชื่อ / แผนก">
+      </div>
+      <div class="field">
+        <label for="crOwner">ผู้รับผิดชอบ</label>
+        <input type="text" id="crOwner" placeholder="ชื่อผู้ดูแลงานนี้">
+      </div>
+    </div>
+
+    <div class="field-row">
+      <div class="field">
+        <label for="crPriority">ความสำคัญ</label>
+        <select id="crPriority">
+          <option value="Low">Low</option>
+          <option value="Medium" selected>Medium</option>
+          <option value="High">High</option>
+          <option value="Urgent">Urgent</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="crDue">วันครบกำหนด</label>
+        <input type="date" id="crDue">
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="crStatus">สถานะ</label>
+      <select id="crStatus">
+        <option value="Open">Open</option>
+        <option value="In Progress">In Progress</option>
+        <option value="On Hold">On Hold</option>
+        <option value="Done">Done</option>
+        <option value="Rejected">Rejected</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="crDesc">รายละเอียด</label>
+      <textarea id="crDesc" rows="4" placeholder="อธิบายเหตุผลของการเปลี่ยนแปลง ผลกระทบ ฯลฯ"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="crLink">ลิงก์เอกสารแนบ (ถ้ามี)</label>
+      <input type="url" id="crLink" placeholder="https://…">
+    </div>
+
+    <div class="field">
+      <label for="crNote">หมายเหตุ</label>
+      <textarea id="crNote" rows="2"></textarea>
+    </div>
+
+    <div class="panel-footer">
+      <button type="button" id="btnDelete" class="btn btn-danger" hidden>ลบรายการ</button>
+      <div class="spacer"></div>
+      <button type="button" id="btnCancel" class="btn btn-ghost">ยกเลิก</button>
+      <button type="submit" class="btn btn-primary">บันทึก</button>
+    </div>
+  </form>
+</aside>
+
+<script src="script.js"></script>
+</body>
+</html>
